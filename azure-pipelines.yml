@@ -1,0 +1,54 @@
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: ['*']
+
+parameters:
+  - name: testEnv
+    displayName: Target environment
+    type: string
+    default: qa
+    values: [dev, qa, uat]
+
+pool:
+  vmImage: ubuntu-latest
+
+variables:
+  CI: 'true'
+  TEST_ENV: ${{ parameters.testEnv }}
+
+steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '22.x'
+  - script: npm ci
+    displayName: Install
+  - script: npm run validate
+    displayName: Typecheck, lint, format
+  - script: npx playwright install --with-deps chromium
+    displayName: Install browsers
+  - script: npx playwright test --project=unit --project=chromium --project=api
+    displayName: Run tests
+    env:
+      # Map secrets from a variable group / Key Vault; they are never echoed.
+      USER_USERNAME: $(USER_USERNAME)
+      USER_PASSWORD: $(USER_PASSWORD)
+      API_TOKEN: $(API_TOKEN)
+  - script: npm run analyze:failures
+    displayName: Failure analysis
+    condition: failed()
+  - task: PublishTestResults@2
+    condition: always()
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: reports/junit.xml
+  - task: PublishPipelineArtifact@1
+    condition: always()
+    inputs:
+      targetPath: $(System.DefaultWorkingDirectory)
+      artifact: playwright-results
+      publishLocation: pipeline
+    displayName: Publish artifacts
