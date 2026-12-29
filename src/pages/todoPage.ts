@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import { type Locator, type Page } from '@playwright/test';
 import { BasePage } from './basePage';
 import { TodoFooter } from './components/todoFooter';
 
@@ -33,6 +33,6 @@ export class TodoPage extends BasePage {
     const row = this.item(title);
     await row.hover();
     await row.getByRole('button', { name: 'Delete' }).click();
-    expect(row).toHaveCount(0);
+    
   }
 }

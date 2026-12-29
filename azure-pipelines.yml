@@ -28,10 +28,18 @@ steps:
     displayName: Install
   - script: npm run validate
     displayName: Typecheck, lint, format
-  - script: npx playwright install --with-deps chromium
-    displayName: Install browsers
-  - script: npx playwright test --project=unit --project=chromium --project=api
-    displayName: Run tests
+  - script: docker build -t tav-pw-tests:$(Build.BuildId) .
+    displayName: Build test image
+  - script: |
+      mkdir -p playwright-report test-results allure-results reports
+      docker run --rm --ipc=host \
+        -e CI -e TEST_ENV -e USER_USERNAME -e USER_PASSWORD -e API_TOKEN \
+        -v "$PWD/playwright-report:/app/playwright-report" \
+        -v "$PWD/test-results:/app/test-results" \
+        -v "$PWD/allure-results:/app/allure-results" \
+        -v "$PWD/reports:/app/reports" \
+        tav-pw-tests:$(Build.BuildId) --project=unit --project=chromium --project=api
+    displayName: Run tests in container
     env:
       # Map secrets from a variable group / Key Vault; they are never echoed.
       USER_USERNAME: $(USER_USERNAME)
